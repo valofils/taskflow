@@ -89,7 +89,32 @@ npm install
 npm run dev             # démarre sur http://localhost:5173
 ```
 
-## Déployer une démo en ligne
+## Démo en ligne
+
+- Frontend : https://client-pi-eight-60.vercel.app
+- API : https://server-six-opal-15.vercel.app/api/health
+
+Déployé sur Neon + Vercel (voir ci-dessous), testé de bout en bout : inscription,
+JWT, création/déplacement de tâches, persistance en base.
+
+### Pièges rencontrés au déploiement (pour un futur redéploiement)
+
+- **Root Directory** : sur chaque projet Vercel (`server` et `client`), ce réglage
+  est sous **Settings → Build and Deployment**, pas sous **Settings → General**.
+  S'il reste sur `./` (racine du dépôt) au lieu de `server`/`client`, Vercel ne
+  trouve ni le `package.json` ni le dossier `api/` → 404 sur toutes les routes,
+  y compris `/api/health`. Toujours vérifier ce réglage en premier en cas de 404
+  généralisé.
+- **`VITE_API_URL` doit être de type "Config", pas "Secret"** dans les variables
+  d'environnement Vercel — une variable avec le préfixe `VITE_` est injectée en
+  clair dans le bundle JS public (c'est le principe de Vite), donc Vercel refuse le
+  type "Secret" pour elle. Une fois une variable enregistrée en "Secret", elle ne
+  peut plus être convertie en "Config" (les secrets sont write-only) — il faut la
+  supprimer et la recréer avec le bon type dès la création.
+- Une modification de variable d'environnement ne s'applique qu'au **prochain
+  déploiement** — toujours faire **Deployments → ⋯ → Redeploy** après un changement.
+
+## Déployer une démo en ligne (guide pas-à-pas)
 
 Deux options selon si tu préfères éviter de renseigner une carte bancaire.
 
