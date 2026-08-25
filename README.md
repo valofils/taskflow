@@ -89,67 +89,77 @@ npm install
 npm run dev             # démarre sur http://localhost:5173
 ```
 
-## Déployer une démo en ligne (Render + Vercel)
+## Déployer une démo en ligne
 
-Le backend a besoin d'un compte **Render** (backend + PostgreSQL) et le frontend d'un
-compte **Vercel** — les deux s'inscrivent en un clic via GitHub, en quelques secondes.
-Aucune carte bancaire requise pour les plans gratuits utilisés ici.
+Deux options selon si tu préfères éviter de renseigner une carte bancaire.
 
-### 1. Backend + base de données — Render
+### Option A (recommandée, aucune CB) — Neon + Vercel
 
-1. Crée un compte sur [render.com](https://render.com) en te connectant avec GitHub
-   (bouton "Log in with GitHub").
-2. Dans le dashboard Render, clique **New +** → **Blueprint**.
-3. Connecte le dépôt `valofils/taskflow` (autorise Render à accéder à ton compte
-   GitHub si demandé).
-4. Render détecte automatiquement le fichier [`render.yaml`](render.yaml) à la racine
-   du dépôt et propose de créer deux ressources : le service web `taskflow-api` et la
-   base `taskflow-db`. L'écran de review te laisse choisir le plan de chacune —
-   sélectionne **Free** pour les deux, puis clique **Apply**.
-5. Le premier déploiement prend quelques minutes (installation des dépendances +
-   application automatique du schéma SQL au démarrage). Une fois prêt, note l'URL du
-   service web, du type `https://taskflow-api.onrender.com` (visible en haut de la
-   page du service).
-6. Vérifie que ça fonctionne : `https://taskflow-api-xxxx.onrender.com/api/health`
-   doit répondre `{"status":"ok"}`.
+Un seul compte **Vercel** (frontend + backend en fonctions serverless) et un compte
+**Neon** (PostgreSQL gratuit et permanent, sans carte bancaire, ne expire jamais).
 
-> ⚠️ La base PostgreSQL gratuite de Render **expire au bout de 30 jours** (limite
-> Render, pas TaskFlow). Passé ce délai tu as 14 jours de grâce pour la passer en
-> payant avant suppression définitive des données. Pour une démo de portfolio, le plus
-> simple est de la recréer (même procédure) quand elle approche de l'expiration.
+#### 1. Base de données — Neon
 
-> Le plan gratuit de Render met le service en veille après 15 minutes d'inactivité —
-> la première requête après une pause peut prendre 30-60 secondes le temps qu'il se
-> réveille. Normal pour une démo, pas pour de la production.
+1. Crée un compte sur [neon.tech](https://neon.tech) en te connectant avec GitHub.
+2. **Create a project** → nomme-le `taskflow` (région au choix, Europe si tu veux
+   la latence la plus basse depuis Madagascar/France).
+3. Sur la page du projet, section **Connection string**, choisis la variante
+   **Pooled connection** (hôte contenant `-pooler` — recommandée pour un usage
+   serverless comme Vercel) et copie l'URL complète
+   (`postgresql://user:password@ep-xxxx-pooler.../taskflow?sslmode=require`).
 
-### 2. Frontend — Vercel
+#### 2. Backend — Vercel (fonction serverless)
 
 1. Crée un compte sur [vercel.com](https://vercel.com) en te connectant avec GitHub.
-2. **Add New...** → **Project** → importe le dépôt `valofils/taskflow`.
-3. Dans la configuration du projet :
-   - **Root Directory** : `client` (important — sinon Vercel essaiera de builder le
-     dépôt entier)
-   - **Framework Preset** : Vite (normalement détecté automatiquement)
-   - **Environment Variables** : ajoute `VITE_API_URL` avec la valeur
-     `https://taskflow-api.onrender.com/api` (remplace par l'URL exacte notée à
-     l'étape précédente, avec `/api` à la fin)
-4. Clique **Deploy**. Après quelques dizaines de secondes, Vercel donne une URL du
-   type `https://taskflow-xxxx.vercel.app`.
+2. **Add New...** → **Project** → importe `valofils/taskflow`.
+3. **Root Directory** : `server`.
+4. **Environment Variables** :
+   - `DATABASE_URL` = la pooled connection string Neon copiée à l'étape précédente
+   - `JWT_SECRET` = une chaîne aléatoire longue (ex. générée avec
+     `openssl rand -hex 32`)
+   - `JWT_EXPIRES_IN` = `7d`
+   - `CORS_ORIGIN` = laisse `http://localhost:5173` pour l'instant, à corriger à
+     l'étape 4
+5. **Deploy**. Note l'URL obtenue, du type `https://taskflow-api.vercel.app`.
+6. Vérifie : `https://taskflow-api.vercel.app/api/health` doit répondre
+   `{"status":"ok"}`.
 
-### 3. Reconnecter le backend au frontend (CORS)
+#### 3. Frontend — Vercel (deuxième projet)
 
-Le `render.yaml` pointe `CORS_ORIGIN` vers une URL Vercel provisoire
-(`https://taskflow.vercel.app`). Une fois l'URL Vercel réelle connue :
+1. **Add New...** → **Project** → importe à nouveau `valofils/taskflow` (un projet
+   Vercel = un dossier racine, donc il en faut un deuxième pour le frontend).
+2. **Root Directory** : `client`.
+3. **Environment Variables** : `VITE_API_URL` = `https://taskflow-api.vercel.app/api`
+   (l'URL notée à l'étape précédente, avec `/api` à la fin).
+4. **Deploy**. Note l'URL, du type `https://taskflow.vercel.app`.
 
-1. Retourne sur le dashboard Render → service `taskflow-api` → **Environment**.
-2. Modifie `CORS_ORIGIN` pour y mettre l'URL Vercel exacte (sans `/` final), ex :
-   `https://taskflow-xxxx.vercel.app`.
-3. Enregistre — Render redéploie automatiquement avec la nouvelle valeur.
+#### 4. Reconnecter le backend au frontend (CORS)
 
-### 4. Mettre à jour le portfolio
+1. Retourne sur le projet backend Vercel → **Settings** → **Environment Variables**.
+2. Modifie `CORS_ORIGIN` avec l'URL frontend exacte (sans `/` final), ex :
+   `https://taskflow.vercel.app`.
+3. **Deployments** → menu **⋯** sur le dernier déploiement → **Redeploy** (les
+   variables d'environnement ne s'appliquent qu'au prochain déploiement).
 
-Une fois les deux liens obtenus, mets à jour le lien "Voir le projet →" de la carte
-TaskFlow dans le portfolio (`index.html`, section `#projects`) avec l'URL Vercel.
+> Les fonctions serverless Vercel s'endorment aussi entre les requêtes — la première
+> requête après une pause peut prendre quelques secondes. Le plan gratuit Neon met la
+> base en pause après 5 minutes d'inactivité (même principe, redémarre automatiquement
+> à la requête suivante).
+
+### Option B — Render + Vercel (peut demander une carte selon les comptes)
+
+Le dépôt inclut aussi un [`render.yaml`](render.yaml) si tu préfères héberger le
+backend classique (serveur Node persistant, pas de cold start serverless) sur Render :
+**New +** → **Blueprint** → connecte `valofils/taskflow` → choisis **Free** pour le
+service et la base → **Apply**. Le reste de la configuration (variables
+d'environnement, CORS) suit le même principe que l'option A. Certains comptes Render
+demandent une carte bancaire pour valider l'inscription, même sur le plan gratuit —
+d'où l'option A par défaut.
+
+### Mettre à jour le portfolio
+
+Une fois l'URL frontend obtenue, mets à jour le lien "Voir le projet →" de la carte
+TaskFlow dans le portfolio (`index.html`, section `#projects`).
 
 ## Structure du projet
 
