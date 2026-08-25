@@ -5,6 +5,7 @@ import { authRouter } from "./routes/auth.js";
 import { boardsRouter } from "./routes/boards.js";
 import { columnsRouter } from "./routes/columns.js";
 import { tasksRouter } from "./routes/tasks.js";
+import { runMigrations } from "./migrate.js";
 
 const app = express();
 const port = process.env.PORT || 4000;
@@ -33,6 +34,13 @@ app.use((err, req, res, next) => {
   res.status(err.status || 500).json({ error: "Une erreur interne est survenue." });
 });
 
-app.listen(port, () => {
-  console.log(`TaskFlow API démarrée sur http://localhost:${port}`);
-});
+runMigrations()
+  .then(() => {
+    app.listen(port, () => {
+      console.log(`TaskFlow API démarrée sur http://localhost:${port}`);
+    });
+  })
+  .catch((err) => {
+    console.error("Échec de la migration de la base de données", err);
+    process.exit(1);
+  });

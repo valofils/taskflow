@@ -2,8 +2,11 @@ import pg from "pg";
 
 const { Pool } = pg;
 
+const isLocalDb = /localhost|127\.0\.0\.1|@postgres:/.test(process.env.DATABASE_URL || "");
+
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
+  ssl: isLocalDb ? false : { rejectUnauthorized: false },
 });
 
 pool.on("error", (err) => {

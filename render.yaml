@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: taskflow-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: 4000
+      - key: DATABASE_URL
+        fromDatabase:
+          name: taskflow-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: CORS_ORIGIN
+        value: https://taskflow.vercel.app
+
+databases:
+  - name: taskflow-db
+
+# Plans intentionally omitted above — choisis "Free" pour les deux ressources dans
+# l'écran de review du Blueprint sur Render (voir README : "Déployer une démo en
+# ligne"). Non codé en dur ici car les identifiants de plan Render changent parfois ;
+# le sélecteur dans l'UI est plus fiable qu'une valeur figée dans ce fichier.

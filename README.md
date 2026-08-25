@@ -89,6 +89,68 @@ npm install
 npm run dev             # démarre sur http://localhost:5173
 ```
 
+## Déployer une démo en ligne (Render + Vercel)
+
+Le backend a besoin d'un compte **Render** (backend + PostgreSQL) et le frontend d'un
+compte **Vercel** — les deux s'inscrivent en un clic via GitHub, en quelques secondes.
+Aucune carte bancaire requise pour les plans gratuits utilisés ici.
+
+### 1. Backend + base de données — Render
+
+1. Crée un compte sur [render.com](https://render.com) en te connectant avec GitHub
+   (bouton "Log in with GitHub").
+2. Dans le dashboard Render, clique **New +** → **Blueprint**.
+3. Connecte le dépôt `valofils/taskflow` (autorise Render à accéder à ton compte
+   GitHub si demandé).
+4. Render détecte automatiquement le fichier [`render.yaml`](render.yaml) à la racine
+   du dépôt et propose de créer deux ressources : le service web `taskflow-api` et la
+   base `taskflow-db`. L'écran de review te laisse choisir le plan de chacune —
+   sélectionne **Free** pour les deux, puis clique **Apply**.
+5. Le premier déploiement prend quelques minutes (installation des dépendances +
+   application automatique du schéma SQL au démarrage). Une fois prêt, note l'URL du
+   service web, du type `https://taskflow-api.onrender.com` (visible en haut de la
+   page du service).
+6. Vérifie que ça fonctionne : `https://taskflow-api-xxxx.onrender.com/api/health`
+   doit répondre `{"status":"ok"}`.
+
+> ⚠️ La base PostgreSQL gratuite de Render **expire au bout de 30 jours** (limite
+> Render, pas TaskFlow). Passé ce délai tu as 14 jours de grâce pour la passer en
+> payant avant suppression définitive des données. Pour une démo de portfolio, le plus
+> simple est de la recréer (même procédure) quand elle approche de l'expiration.
+
+> Le plan gratuit de Render met le service en veille après 15 minutes d'inactivité —
+> la première requête après une pause peut prendre 30-60 secondes le temps qu'il se
+> réveille. Normal pour une démo, pas pour de la production.
+
+### 2. Frontend — Vercel
+
+1. Crée un compte sur [vercel.com](https://vercel.com) en te connectant avec GitHub.
+2. **Add New...** → **Project** → importe le dépôt `valofils/taskflow`.
+3. Dans la configuration du projet :
+   - **Root Directory** : `client` (important — sinon Vercel essaiera de builder le
+     dépôt entier)
+   - **Framework Preset** : Vite (normalement détecté automatiquement)
+   - **Environment Variables** : ajoute `VITE_API_URL` avec la valeur
+     `https://taskflow-api.onrender.com/api` (remplace par l'URL exacte notée à
+     l'étape précédente, avec `/api` à la fin)
+4. Clique **Deploy**. Après quelques dizaines de secondes, Vercel donne une URL du
+   type `https://taskflow-xxxx.vercel.app`.
+
+### 3. Reconnecter le backend au frontend (CORS)
+
+Le `render.yaml` pointe `CORS_ORIGIN` vers une URL Vercel provisoire
+(`https://taskflow.vercel.app`). Une fois l'URL Vercel réelle connue :
+
+1. Retourne sur le dashboard Render → service `taskflow-api` → **Environment**.
+2. Modifie `CORS_ORIGIN` pour y mettre l'URL Vercel exacte (sans `/` final), ex :
+   `https://taskflow-xxxx.vercel.app`.
+3. Enregistre — Render redéploie automatiquement avec la nouvelle valeur.
+
+### 4. Mettre à jour le portfolio
+
+Une fois les deux liens obtenus, mets à jour le lien "Voir le projet →" de la carte
+TaskFlow dans le portfolio (`index.html`, section `#projects`) avec l'URL Vercel.
+
 ## Structure du projet
 
 ```
