@@ -120,9 +120,8 @@ taskflow/
 
 ## Prochaines étapes suggérées
 
-- [ ] Ajouter cette application au dossier `projects/` du portfolio principal
-        (nom, description, lien démo et lien vers le code source)
-- [ ] Initialiser un dépôt Git (`git init`) et pousser sur GitHub pour avoir un vrai lien
-        "Code source" dans le portfolio
+- [x] Ajouté au dossier `projects/` du portfolio principal, avec description et tags
+- [x] Dépôt Git initialisé et poussé sur GitHub → https://github.com/valofils/taskflow
+        (lié depuis la carte projet du portfolio)
 - [ ] Déployer une version démo (ex: Render/Railway pour l'API + PostgreSQL, Vercel/Netlify
         pour le frontend) pour avoir un vrai lien "Voir le projet"
